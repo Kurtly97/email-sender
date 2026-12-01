@@ -69,6 +69,24 @@ python send_emails.py             # send all pending leads
 | Status | Set automatically: empty (pending), `sent`, or `failed` |
 | Sent At | Timestamp set automatically once sent |
 
+## Setting up on another machine
+
+`.env` and `leads.csv` are gitignored on purpose — cloning this repo gets you the tool, not your credentials or lead data. Those two things move separately, manually:
+
+1. Clone and install:
+   ```bash
+   git clone https://github.com/Kurtly97/email-sender.git
+   cd email-sender
+   pip install -r requirements.txt
+   ```
+2. Recreate your `.env` on the new machine (it's never in the repo):
+   ```bash
+   cp .env.example .env
+   ```
+   Then edit it in with your real SMTP server, username, password, and the optional throttle/summary settings (see Setup above).
+3. Bring over your real `leads.csv` yourself — AirDrop, a USB drive, or a private cloud folder. Don't commit it or paste it anywhere public; it holds real contacts and send history.
+4. Run it as usual (`python app.py` or `python send_emails.py`).
+
 ## Notes
 
 - `leads.csv` and `.env` are gitignored by default — don't commit real lead data or credentials.
