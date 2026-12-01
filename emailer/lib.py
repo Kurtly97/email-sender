@@ -151,8 +151,10 @@ def build_summary(results):
     if limited:
         lines.append(f"Held back (rate limit): {limited}")
     lines.append("")
-    lines.append("Breakdown:")
+    lines.append("Breakdown (this run only):")
     for r in results:
+        if r["outcome"] == "skipped":
+            continue  # already sent in a previous run, not part of this run's activity
         line = f"- {r['Org Name']} <{r['Email Address']}> — {r['outcome']}"
         if r.get("error"):
             line += f" ({r['error']})"
