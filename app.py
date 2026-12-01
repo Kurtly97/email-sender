@@ -1,9 +1,9 @@
 import os
 from datetime import date
 
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, jsonify, redirect, render_template, request, url_for
 
-from emailer.lib import COLUMNS, parse_message, parse_upload, process_pending, read_rows, write_rows
+from emailer.lib import parse_message, parse_upload, process_pending, read_rows, write_rows
 
 app = Flask(__name__)
 app.secret_key = os.urandom(24)
@@ -19,14 +19,12 @@ def index():
 def upload():
     file = request.files.get("csv_file")
     if not file or not file.filename:
-        flash("No file selected.", "error")
-        return redirect(url_for("index"))
+        return jsonify({"ok": False, "message": "No file selected."}), 400
 
     try:
         text = file.read().decode("utf-8-sig")
     except UnicodeDecodeError:
-        flash("Couldn't read that file as text. Please upload a CSV.", "error")
-        return redirect(url_for("index"))
+        return jsonify({"ok": False, "message": "Couldn't read that file as text. Please upload a CSV."}), 400
 
     new_leads, skipped = parse_upload(text)
 
@@ -37,8 +35,7 @@ def upload():
     msg = f"Added {len(new_leads)} lead(s)."
     if skipped:
         msg += f" Skipped {skipped} row(s) missing an org name or email."
-    flash(msg, "success" if new_leads else "error")
-    return redirect(url_for("index"))
+    return jsonify({"ok": bool(new_leads), "added": len(new_leads), "skipped": skipped, "message": msg})
 
 
 @app.route("/add", methods=["POST"])
@@ -102,7 +99,7 @@ def preview(row_id):
 def run():
     dry_run = request.form.get("mode") == "dry_run"
     results = process_pending(dry_run=dry_run)
-    return render_template("results.html", results=results, dry_run=dry_run)
+    return jsonify({"dry_run": dry_run, "results": results})
 
 
 if __name__ == "__main__":

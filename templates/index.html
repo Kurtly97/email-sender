@@ -8,7 +8,7 @@
     (column names are matched case-insensitively). Rows missing an org name or email are skipped.
     <a href="{{ url_for('static', filename='sample_upload.csv') }}" download>Download an example</a>.
   </p>
-  <form method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data" class="form row">
+  <form method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data" class="form row js-async" data-kind="upload">
     <input type="file" name="csv_file" accept=".csv" required>
     <button type="submit">Upload CSV</button>
   </form>
@@ -30,11 +30,11 @@
   <div class="actions-header">
     <h2>Leads ({{ rows|length }})</h2>
     <div class="actions">
-      <form method="post" action="{{ url_for('run') }}">
+      <form method="post" action="{{ url_for('run') }}" class="js-async" data-kind="run">
         <input type="hidden" name="mode" value="dry_run">
         <button type="submit" class="secondary">Dry-run pending</button>
       </form>
-      <form method="post" action="{{ url_for('run') }}" onsubmit="return confirm('Send all pending emails for real?');">
+      <form method="post" action="{{ url_for('run') }}" class="js-async" data-kind="run" data-confirm="Send all pending emails for real?">
         <input type="hidden" name="mode" value="send">
         <button type="submit" class="primary">Send pending</button>
       </form>
