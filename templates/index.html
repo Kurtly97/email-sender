@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="card">
+  <h2>Bulk upload</h2>
+  <p class="hint">
+    Upload a CSV with columns <code>Org Name</code>, <code>Email Address</code>, and <code>Draft First Message</code>
+    (column names are matched case-insensitively). Rows missing an org name or email are skipped.
+    <a href="{{ url_for('static', filename='sample_upload.csv') }}" download>Download an example</a>.
+  </p>
+  <form method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data" class="form row">
+    <input type="file" name="csv_file" accept=".csv" required>
+    <button type="submit">Upload CSV</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Add a lead</h2>
+  <form method="post" action="{{ url_for('add') }}" class="form">
+    <div class="row">
+      <input type="text" name="org_name" placeholder="Organization name" required>
+      <input type="email" name="email" placeholder="Email address" required>
+    </div>
+    <textarea name="message" rows="5" placeholder="Subject: your subject line&#10;&#10;Message body..." required></textarea>
+    <button type="submit">Add lead</button>
+  </form>
+</section>
+
+<section class="card">
+  <div class="actions-header">
+    <h2>Leads ({{ rows|length }})</h2>
+    <div class="actions">
+      <form method="post" action="{{ url_for('run') }}">
+        <input type="hidden" name="mode" value="dry_run">
+        <button type="submit" class="secondary">Dry-run pending</button>
+      </form>
+      <form method="post" action="{{ url_for('run') }}" onsubmit="return confirm('Send all pending emails for real?');">
+        <input type="hidden" name="mode" value="send">
+        <button type="submit" class="primary">Send pending</button>
+      </form>
+    </div>
+  </div>
+
+  {% if rows|length == 0 %}
+    <p class="empty">No leads yet. Add one above.</p>
+  {% else %}
+  <table>
+    <thead>
+      <tr>
+        <th>Org</th>
+        <th>Email</th>
+        <th>Status</th>
+        <th>Sent At</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for i, row in rows %}
+      <tr>
+        <td>{{ row["Org Name"] }}</td>
+        <td>{{ row["Email Address"] }}</td>
+        <td>
+          <span class="badge badge-{{ row['Status'] or 'pending' }}">
+            {{ row["Status"] or "pending" }}
+          </span>
+        </td>
+        <td>{{ row["Sent At"] }}</td>
+        <td class="row-actions">
+          <a href="{{ url_for('preview', row_id=i) }}">preview</a>
+          <form method="post" action="{{ url_for('reset_status', row_id=i) }}" style="display:inline">
+            <button type="submit" class="link">reset</button>
+          </form>
+          <form method="post" action="{{ url_for('delete', row_id=i) }}" style="display:inline" onsubmit="return confirm('Delete this lead?');">
+            <button type="submit" class="link danger">delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+
+{% endblock %}

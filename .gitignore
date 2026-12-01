@@ -1,0 +1,9 @@
+.env
+leads.csv
+*.xlsx
+*.numbers
+IOL\ Leads\ Email\ Sender*
+__pycache__/
+*.pyc
+.DS_Store
+venv/

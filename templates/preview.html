@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <p><a href="{{ url_for('index') }}">&larr; back</a></p>
+  <h2>Preview</h2>
+  <p><strong>To:</strong> {{ row["Org Name"] }} &lt;{{ row["Email Address"] }}&gt;</p>
+  <p><strong>Subject:</strong> {{ subject }}</p>
+  <pre class="body-preview">{{ body }}</pre>
+</section>
+{% endblock %}

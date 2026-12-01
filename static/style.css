@@ -1,0 +1,191 @@
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --border: #e3e5e8;
+  --text: #1c1e21;
+  --muted: #6b7280;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --danger: #dc2626;
+  --sent: #16a34a;
+  --pending: #6b7280;
+  --failed: #dc2626;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+}
+
+.wrap {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
+}
+
+header h1 {
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+header h1 a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+header .sub {
+  color: var(--muted);
+  margin-top: 0.25rem;
+  margin-bottom: 2rem;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.card h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+
+.form .row {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  background: #fff;
+  color: var(--text);
+}
+
+textarea {
+  resize: vertical;
+  margin-bottom: 0.75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9rem;
+}
+
+button {
+  font: inherit;
+  border: none;
+  border-radius: 8px;
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+}
+
+button.primary, .form button {
+  background: var(--primary);
+  color: #fff;
+}
+button.primary:hover, .form button:hover { background: var(--primary-hover); }
+
+button.secondary {
+  background: #eef0f3;
+  color: var(--text);
+}
+button.secondary:hover { background: #e2e5ea; }
+
+button.link {
+  background: none;
+  color: var(--primary);
+  padding: 0;
+  text-decoration: underline;
+  font-size: 0.85rem;
+}
+button.link.danger { color: var(--danger); }
+
+.actions-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.actions { display: flex; gap: 0.5rem; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+}
+
+th, td {
+  text-align: left;
+  padding: 0.6rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+
+.row-actions a, .row-actions form { display: inline-block; margin-right: 0.6rem; }
+.row-actions a { color: var(--primary); text-decoration: none; font-size: 0.85rem; }
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.badge-pending { background: #f1f2f4; color: var(--pending); }
+.badge-sent { background: #dcfce7; color: var(--sent); }
+.badge-failed { background: #fee2e2; color: var(--failed); }
+
+.empty { color: var(--muted); }
+
+.hint { color: var(--muted); font-size: 0.88rem; margin-top: -0.25rem; }
+.hint code { background: #f1f2f4; padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.85em; }
+
+.flash {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+}
+.flash-success { background: #dcfce7; color: #166534; }
+.flash-error { background: #fee2e2; color: #991b1b; }
+
+input[type="file"] {
+  border: 1px dashed var(--border);
+  padding: 0.5rem;
+  background: #fafafa;
+}
+
+.body-preview {
+  background: #fafafa;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+  white-space: pre-wrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.88rem;
+}
+
+.result {
+  border-left: 3px solid var(--border);
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+.result-sent, .result-preview { border-left-color: var(--sent); }
+.result-failed { border-left-color: var(--failed); }
+.result .error { color: var(--failed); font-size: 0.9rem; }
+.result .subject { font-weight: 600; margin-bottom: 0.4rem; }
