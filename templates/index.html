@@ -44,40 +44,53 @@
   {% if rows|length == 0 %}
     <p class="empty">No leads yet. Add one above.</p>
   {% else %}
-  <table>
-    <thead>
-      <tr>
-        <th>Org</th>
-        <th>Email</th>
-        <th>Status</th>
-        <th>Sent At</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for i, row in rows %}
-      <tr>
-        <td>{{ row["Org Name"] }}</td>
-        <td>{{ row["Email Address"] }}</td>
-        <td>
-          <span class="badge badge-{{ row['Status'] or 'pending' }}">
-            {{ row["Status"] or "pending" }}
-          </span>
-        </td>
-        <td>{{ row["Sent At"] }}</td>
-        <td class="row-actions">
-          <a href="{{ url_for('preview', row_id=i) }}">preview</a>
-          <form method="post" action="{{ url_for('reset_status', row_id=i) }}" style="display:inline">
-            <button type="submit" class="link">reset</button>
-          </form>
-          <form method="post" action="{{ url_for('delete', row_id=i) }}" style="display:inline" onsubmit="return confirm('Delete this lead?');">
-            <button type="submit" class="link danger">delete</button>
-          </form>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="pending">Pending ({{ pending_rows|length }})</button>
+    <button type="button" class="tab-btn" data-tab="sent">Sent ({{ sent_rows|length }})</button>
+  </div>
+
+  {% for tab_name, tab_rows in [("pending", pending_rows), ("sent", sent_rows)] %}
+  <div class="tab-panel{% if tab_name != 'pending' %} hidden{% endif %}" data-tab-panel="{{ tab_name }}">
+    {% if tab_rows|length == 0 %}
+      <p class="empty">No {{ tab_name }} leads.</p>
+    {% else %}
+    <table>
+      <thead>
+        <tr>
+          <th>Org</th>
+          <th>Email</th>
+          <th>Status</th>
+          <th>Sent At</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for i, row in tab_rows %}
+        <tr>
+          <td>{{ row["Org Name"] }}</td>
+          <td>{{ row["Email Address"] }}</td>
+          <td>
+            <span class="badge badge-{{ row['Status'] or 'pending' }}">
+              {{ row["Status"] or "pending" }}
+            </span>
+          </td>
+          <td>{{ row["Sent At"] }}</td>
+          <td class="row-actions">
+            <a href="{{ url_for('preview', row_id=i) }}">preview</a>
+            <form method="post" action="{{ url_for('reset_status', row_id=i) }}" style="display:inline">
+              <button type="submit" class="link">reset</button>
+            </form>
+            <form method="post" action="{{ url_for('delete', row_id=i) }}" style="display:inline" onsubmit="return confirm('Delete this lead?');">
+              <button type="submit" class="link danger">delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+  {% endfor %}
   {% endif %}
 </section>
 

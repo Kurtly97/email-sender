@@ -150,6 +150,27 @@ th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: u
 .badge-sent { background: #dcfce7; color: var(--sent); }
 .badge-failed { background: #fee2e2; color: var(--failed); }
 
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border);
+  margin-top: 1rem;
+}
+
+.tab-btn {
+  background: none;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+.tab-panel.hidden { display: none; }
+
 .empty { color: var(--muted); }
 
 .hint { color: var(--muted); font-size: 0.88rem; margin-top: -0.25rem; }

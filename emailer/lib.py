@@ -143,22 +143,13 @@ def parse_upload(file_text):
 
 def build_summary(results):
     sent = sum(1 for r in results if r["outcome"] == "sent")
-    failed = sum(1 for r in results if r["outcome"] == "failed")
-    skipped = sum(1 for r in results if r["outcome"] == "skipped")
-    limited = sum(1 for r in results if r["outcome"] == "limited")
 
-    lines = [f"Sent: {sent}", f"Failed: {failed}", f"Skipped (already sent): {skipped}"]
-    if limited:
-        lines.append(f"Held back (rate limit): {limited}")
-    lines.append("")
-    lines.append("Breakdown (this run only):")
+    lines = [f"Sent: {sent}", ""]
+    lines.append("Recipients (this run):")
     for r in results:
-        if r["outcome"] == "skipped":
-            continue  # already sent in a previous run, not part of this run's activity
-        line = f"- {r['Org Name']} <{r['Email Address']}> — {r['outcome']}"
-        if r.get("error"):
-            line += f" ({r['error']})"
-        lines.append(line)
+        if r["outcome"] != "sent":
+            continue
+        lines.append(f"- {r['Org Name']} <{r['Email Address']}>")
 
     subject = f"Email Sender summary — {datetime.now().strftime('%Y-%m-%d %H:%M')}"
     return subject, "\n".join(lines)
@@ -179,17 +170,14 @@ def process_pending(dry_run):
     Writes the CSV after each send (not just at the end), so a crash or interruption
     partway through a batch never loses track of what already went out.
 
-    Throttled by two optional .env settings:
-      MAX_SENDS_PER_RUN - stop after this many sends in one run (0 or unset = no limit)
+    Throttled by one optional .env setting:
       SEND_DELAY_SECONDS - pause this long between real sends (default 1 second)
     """
     env = load_env()
-    max_per_run = int(env.get("MAX_SENDS_PER_RUN") or 0)
     delay = float(env.get("SEND_DELAY_SECONDS") or 1)
 
     rows = read_rows()
     results = []
-    sent_count = 0
 
     for row in rows:
         org, email_addr = row["Org Name"], row["Email Address"]
@@ -197,10 +185,6 @@ def process_pending(dry_run):
             continue
         if row["Status"].strip().lower() == "sent":
             results.append({**row, "outcome": "skipped", "error": None})
-            continue
-
-        if max_per_run and sent_count >= max_per_run:
-            results.append({**row, "outcome": "limited", "error": None})
             continue
 
         subject, body = parse_message(row["Draft First Message"])
@@ -215,14 +199,12 @@ def process_pending(dry_run):
             row["Status"] = "failed"
             results.append({**row, "outcome": "failed", "error": error})
 
-        sent_count += 1
-
         if not dry_run:
             write_rows(rows)
             if delay > 0:
                 time.sleep(delay)
 
-    if not dry_run and any(r["outcome"] in ("sent", "failed", "limited") for r in results):
+    if not dry_run and any(r["outcome"] in ("sent", "failed") for r in results):
         send_summary(env, results)
 
     return results

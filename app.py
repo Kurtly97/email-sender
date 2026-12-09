@@ -12,7 +12,10 @@ app.secret_key = os.urandom(24)
 @app.route("/")
 def index():
     rows = read_rows()
-    return render_template("index.html", rows=list(enumerate(rows)))
+    indexed = list(enumerate(rows))
+    pending_rows = [(i, row) for i, row in indexed if row["Status"].strip().lower() != "sent"]
+    sent_rows = [(i, row) for i, row in indexed if row["Status"].strip().lower() == "sent"]
+    return render_template("index.html", rows=indexed, pending_rows=pending_rows, sent_rows=sent_rows)
 
 
 @app.route("/upload", methods=["POST"])

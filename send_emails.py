@@ -10,7 +10,7 @@ def main():
 
     results = process_pending(dry_run=args.dry_run)
 
-    sent = failed = skipped = limited = 0
+    sent = failed = skipped = 0
     for r in results:
         if r["outcome"] in ("sent", "preview"):
             sent += 1
@@ -21,16 +21,10 @@ def main():
         elif r["outcome"] == "failed":
             failed += 1
             print(f"FAILED {r['Org Name']} <{r['Email Address']}>: {r['error']}")
-        elif r["outcome"] == "limited":
-            limited += 1
         else:
             skipped += 1
 
-    print(f"\nDone. Sent: {sent}, Failed: {failed}, Skipped (already sent): {skipped}", end="")
-    if limited:
-        print(f", Held back by MAX_SENDS_PER_RUN: {limited}")
-    else:
-        print()
+    print(f"\nDone. Sent: {sent}, Failed: {failed}, Skipped (already sent): {skipped}")
 
 
 if __name__ == "__main__":

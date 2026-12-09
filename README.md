@@ -27,9 +27,8 @@ SMTP_PORT=465
 SMTP_USERNAME=you@yourdomain.com
 SMTP_PASSWORD=your-password-or-app-password
 
-# Optional throttling, to stay under your provider's sending limits
-MAX_SENDS_PER_RUN=0      # 0 = no limit
-SEND_DELAY_SECONDS=1     # pause between sends
+# Optional pause between sends, to stay under your provider's sending limits
+SEND_DELAY_SECONDS=1
 
 # Who gets a full run summary after each real send batch (comma-separated, blank to disable)
 SUMMARY_RECIPIENTS=you@example.com,team@example.com

@@ -45,18 +45,7 @@
       return;
     }
 
-    const limited = data.results.filter((r) => r.outcome === "limited");
-    if (limited.length) {
-      bodyEl.appendChild(
-        el(
-          "p",
-          { class: "hint" },
-          `Held back ${limited.length} lead(s) due to MAX_SENDS_PER_RUN in .env. Run again to send the rest.`
-        )
-      );
-    }
-
-    const shown = data.results.filter((r) => r.outcome !== "skipped" && r.outcome !== "limited");
+    const shown = data.results.filter((r) => r.outcome !== "skipped");
     if (shown.length === 0) {
       bodyEl.appendChild(el("p", { class: "empty" }, "All pending leads were already sent."));
       return;
@@ -131,6 +120,28 @@
       submitAsyncForm(form);
     }
   }
+
+  const TAB_STORAGE_KEY = "leads-tab";
+
+  function activateTab(tab) {
+    const btn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
+    if (!btn) return;
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".tab-panel").forEach((panel) => {
+      panel.classList.toggle("hidden", panel.dataset.tabPanel !== tab);
+    });
+  }
+
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.dataset.tab;
+      activateTab(tab);
+      localStorage.setItem(TAB_STORAGE_KEY, tab);
+    });
+  });
+
+  const savedTab = localStorage.getItem(TAB_STORAGE_KEY);
+  if (savedTab) activateTab(savedTab);
 
   document.querySelectorAll("form.js-async").forEach((form) => {
     form.addEventListener("submit", (e) => {
