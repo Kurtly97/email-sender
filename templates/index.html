@@ -1,5 +1,16 @@
 {% extends "base.html" %}
+{% block title %}{{ active_campaign.label }} — Email Sender{% endblock %}
 {% block content %}
+
+{% if sender_status.configured %}
+<div class="sender-bar">
+  Sending from <strong>{{ sender_status.from_email }}</strong> &middot; <code>{{ active_campaign.csv_path.name }}</code>
+</div>
+{% else %}
+<div class="sender-bar warning">
+  <strong>{{ active_campaign.label }}</strong> sender isn't configured yet — add <code>{{ sender_status.missing | join(', ') }}</code> to <code>.env</code> before sending. You can still manage leads and run dry-runs.
+</div>
+{% endif %}
 
 <section class="card">
   <h2>Bulk upload</h2>
@@ -8,7 +19,7 @@
     (column names are matched case-insensitively). Rows missing an org name or email are skipped.
     <a href="{{ url_for('static', filename='sample_upload.csv') }}" download>Download an example</a>.
   </p>
-  <form method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data" class="form row js-async" data-kind="upload">
+  <form method="post" action="{{ url_for('upload', campaign=active_campaign.slug) }}" enctype="multipart/form-data" class="form row js-async" data-kind="upload">
     <input type="file" name="csv_file" accept=".csv" required>
     <button type="submit">Upload CSV</button>
   </form>
@@ -16,7 +27,7 @@
 
 <section class="card">
   <h2>Add a lead</h2>
-  <form method="post" action="{{ url_for('add') }}" class="form">
+  <form method="post" action="{{ url_for('add', campaign=active_campaign.slug) }}" class="form">
     <div class="row">
       <input type="text" name="org_name" placeholder="Organization name" required>
       <input type="email" name="email" placeholder="Email address" required>
@@ -30,13 +41,13 @@
   <div class="actions-header">
     <h2>Leads ({{ rows|length }})</h2>
     <div class="actions">
-      <form method="post" action="{{ url_for('run') }}" class="js-async" data-kind="run">
+      <form method="post" action="{{ url_for('run', campaign=active_campaign.slug) }}" class="js-async" data-kind="run">
         <input type="hidden" name="mode" value="dry_run">
         <button type="submit" class="secondary">Dry-run pending</button>
       </form>
-      <form method="post" action="{{ url_for('run') }}" class="js-async" data-kind="run" data-confirm="Send all pending emails for real?">
+      <form method="post" action="{{ url_for('run', campaign=active_campaign.slug) }}" class="js-async" data-kind="run" data-confirm="Send all pending {{ active_campaign.label }} emails from {{ sender_status.from_email }} for real?">
         <input type="hidden" name="mode" value="send">
-        <button type="submit" class="primary">Send pending</button>
+        <button type="submit" class="primary"{% if not sender_status.configured %} disabled title="Configure {{ active_campaign.label }} SMTP credentials in .env first"{% endif %}>Send pending</button>
       </form>
     </div>
   </div>
@@ -44,7 +55,7 @@
   {% if rows|length == 0 %}
     <p class="empty">No leads yet. Add one above.</p>
   {% else %}
-  <div class="tabs">
+  <div class="tabs" data-campaign="{{ active_campaign.slug }}">
     <button type="button" class="tab-btn active" data-tab="pending">Pending ({{ pending_rows|length }})</button>
     <button type="button" class="tab-btn" data-tab="sent">Sent ({{ sent_rows|length }})</button>
   </div>
@@ -76,11 +87,11 @@
           </td>
           <td>{{ row["Sent At"] }}</td>
           <td class="row-actions">
-            <a href="{{ url_for('preview', row_id=i) }}">preview</a>
-            <form method="post" action="{{ url_for('reset_status', row_id=i) }}" style="display:inline">
+            <a href="{{ url_for('preview', campaign=active_campaign.slug, row_id=i) }}">preview</a>
+            <form method="post" action="{{ url_for('reset_status', campaign=active_campaign.slug, row_id=i) }}" style="display:inline">
               <button type="submit" class="link">reset</button>
             </form>
-            <form method="post" action="{{ url_for('delete', row_id=i) }}" style="display:inline" onsubmit="return confirm('Delete this lead?');">
+            <form method="post" action="{{ url_for('delete', campaign=active_campaign.slug, row_id=i) }}" style="display:inline" onsubmit="return confirm('Delete this lead?');">
               <button type="submit" class="link danger">delete</button>
             </form>
           </td>

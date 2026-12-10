@@ -1,5 +1,5 @@
 .env
-leads.csv
+leads*.csv
 *.xlsx
 *.numbers
 IOL\ Leads\ Email\ Sender*

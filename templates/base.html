@@ -9,8 +9,19 @@
 <body>
   <div class="wrap">
     <header>
-      <h1><a href="{{ url_for('index') }}">Email Sender</a></h1>
+      <h1>
+        <a href="{{ url_for('campaign_index', campaign=active_campaign.slug) if active_campaign else url_for('index') }}">Email Sender</a>
+      </h1>
       <p class="sub">Send draft emails to a list of leads, tracked in a CSV.</p>
+      {% if campaigns %}
+      <nav class="campaign-tabs" aria-label="Campaigns">
+        {% for c in campaigns %}
+        <a href="{{ url_for('campaign_index', campaign=c.slug) }}" class="campaign-tab{% if active_campaign and c.slug == active_campaign.slug %} active{% endif %}">
+          {{ c.label }}
+        </a>
+        {% endfor %}
+      </nav>
+      {% endif %}
     </header>
     {% block content %}{% endblock %}
   </div>

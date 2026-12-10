@@ -42,7 +42,71 @@ header h1 a {
 header .sub {
   color: var(--muted);
   margin-top: 0.25rem;
-  margin-bottom: 2rem;
+  margin-bottom: 1.25rem;
+}
+
+.campaign-tabs {
+  display: inline-flex;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  background: #e9ecf1;
+  border-radius: 10px;
+  margin-bottom: 1.5rem;
+}
+
+.campaign-tab {
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0.45rem 1rem;
+  border-radius: 7px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.campaign-tab:hover {
+  color: var(--text);
+}
+
+.campaign-tab.active {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.sender-bar {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.sender-bar strong {
+  color: var(--text);
+}
+
+.sender-bar code {
+  background: #f1f2f4;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.85em;
+}
+
+.sender-bar.warning {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.sender-bar.warning strong {
+  color: #78350f;
+}
+
+.sender-bar.warning code {
+  background: rgba(146, 64, 14, 0.1);
 }
 
 .card {
@@ -87,6 +151,11 @@ button {
   border-radius: 8px;
   padding: 0.55rem 1rem;
   cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 button.primary, .form button {

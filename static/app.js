@@ -40,6 +40,11 @@
     titleEl.textContent = data.dry_run ? "Dry-run preview" : "Send results";
     bodyEl.innerHTML = "";
 
+    if (data.error) {
+      bodyEl.appendChild(el("p", { class: "error" }, data.error));
+      return;
+    }
+
     if (data.results.length === 0) {
       bodyEl.appendChild(el("p", { class: "empty" }, "Nothing to do — no pending leads."));
       return;
@@ -104,7 +109,7 @@
         reloadOnClose = Boolean(data.ok);
       } else {
         renderRunResult(data);
-        reloadOnClose = !data.dry_run;
+        reloadOnClose = !data.dry_run && !data.error;
       }
     } catch (err) {
       bodyEl.innerHTML = "";
@@ -121,7 +126,9 @@
     }
   }
 
-  const TAB_STORAGE_KEY = "leads-tab";
+  const tabsContainer = document.querySelector(".tabs");
+  const campaignSlug = tabsContainer ? tabsContainer.dataset.campaign || "default" : "default";
+  const TAB_STORAGE_KEY = "leads-tab:" + campaignSlug;
 
   function activateTab(tab) {
     const btn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);

@@ -8,10 +8,82 @@ from email.mime.text import MIMEText
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-CSV_PATH = ROOT / "leads.csv"
 ENV_PATH = ROOT / ".env"
 
+DEFAULT_CAMPAIGN = "iol"
+CAMPAIGNS = {
+    "iol": {
+        "slug": "iol",
+        "label": "IOL",
+        "csv_path": ROOT / "leads.csv",
+        "default_subject": "Message from IOL Inc.",
+        "env_prefix": "IOL_",
+        "fallback_unprefixed_auth": True,
+    },
+    "pinetime": {
+        "slug": "pinetime",
+        "label": "Pinetime",
+        "csv_path": ROOT / "leads_pinetime.csv",
+        "default_subject": "Message from Pinetime",
+        "env_prefix": "PINETIME_",
+        "fallback_unprefixed_auth": False,
+    },
+}
+CSV_PATH = CAMPAIGNS[DEFAULT_CAMPAIGN]["csv_path"]
+
 COLUMNS = ["Date Added", "Org Name", "Email Address", "Draft First Message", "Status", "Sent At"]
+
+
+def get_campaign(campaign=DEFAULT_CAMPAIGN):
+    if campaign not in CAMPAIGNS:
+        raise ValueError(f"Unknown campaign: {campaign}")
+    return CAMPAIGNS[campaign]
+
+
+def get_campaign_env(campaign=DEFAULT_CAMPAIGN, raw_env=None):
+    cfg = get_campaign(campaign)
+    raw = load_env() if raw_env is None else raw_env
+    prefix = cfg["env_prefix"]
+    allow_fallback = cfg["fallback_unprefixed_auth"]
+
+    def pick(key, fallback=True):
+        prefixed = raw.get(f"{prefix}{key}", "").strip()
+        if prefixed:
+            return prefixed
+        if fallback:
+            return raw.get(key, "").strip()
+        return ""
+
+    return {
+        "SMTP_SERVER": pick("SMTP_SERVER", fallback=True),
+        "SMTP_PORT": pick("SMTP_PORT", fallback=True),
+        "SEND_DELAY_SECONDS": pick("SEND_DELAY_SECONDS", fallback=True),
+        "SMTP_USERNAME": pick("SMTP_USERNAME", fallback=allow_fallback),
+        "SMTP_PASSWORD": pick("SMTP_PASSWORD", fallback=allow_fallback),
+        "SUMMARY_RECIPIENTS": pick("SUMMARY_RECIPIENTS", fallback=allow_fallback),
+    }
+
+
+def get_campaign_status(campaign=DEFAULT_CAMPAIGN, raw_env=None):
+    cfg = get_campaign(campaign)
+    env = get_campaign_env(campaign, raw_env)
+    prefix = cfg["env_prefix"]
+    allow_fallback = cfg["fallback_unprefixed_auth"]
+
+    missing = []
+    for key in ("SMTP_SERVER", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD"):
+        if not env.get(key):
+            if key in ("SMTP_USERNAME", "SMTP_PASSWORD") and not allow_fallback:
+                missing.append(f"{prefix}{key}")
+            else:
+                missing.append(key)
+
+    return {
+        "configured": len(missing) == 0,
+        "from_email": env["SMTP_USERNAME"],
+        "missing": missing,
+        "env": env,
+    }
 
 
 def load_env():
@@ -27,13 +99,14 @@ def load_env():
     return env
 
 
-def parse_message(raw):
+def parse_message(raw, campaign=DEFAULT_CAMPAIGN):
+    cfg = get_campaign(campaign)
     lines = raw.replace("\r\n", "\n").split("\n")
     if lines and lines[0].strip().lower().startswith("subject:"):
         subject = lines[0].split(":", 1)[1].strip()
         rest = lines[1:]
     else:
-        subject = "Message from IOL Inc."
+        subject = cfg["default_subject"]
         rest = lines
     while rest and rest[0].strip() == "":
         rest.pop(0)
@@ -41,30 +114,41 @@ def parse_message(raw):
 
 
 def send_email(env, to_addr, subject, body, dry_run=False):
-    from_addr = env.get("SMTP_USERNAME", "")
     if dry_run:
         return True, None
 
+    if not all(env.get(k) for k in ("SMTP_SERVER", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD")):
+        return False, "Missing SMTP configuration for this campaign."
+
+    from_addr = env["SMTP_USERNAME"]
     msg = MIMEText(body)
     msg["Subject"] = subject
     msg["From"] = from_addr
     msg["To"] = to_addr
 
     try:
+        port = int(env["SMTP_PORT"])
         context = ssl.create_default_context()
-        with smtplib.SMTP_SSL(env["SMTP_SERVER"], int(env["SMTP_PORT"]), context=context) as server:
-            server.login(from_addr, env["SMTP_PASSWORD"])
-            server.sendmail(from_addr, [to_addr], msg.as_string())
+        if port == 587:
+            with smtplib.SMTP(env["SMTP_SERVER"], port) as server:
+                server.starttls(context=context)
+                server.login(from_addr, env["SMTP_PASSWORD"])
+                server.sendmail(from_addr, [to_addr], msg.as_string())
+        else:
+            with smtplib.SMTP_SSL(env["SMTP_SERVER"], port, context=context) as server:
+                server.login(from_addr, env["SMTP_PASSWORD"])
+                server.sendmail(from_addr, [to_addr], msg.as_string())
         return True, None
     except Exception as e:
         return False, str(e)
 
 
-def read_rows():
-    if not CSV_PATH.exists():
+def read_rows(campaign=DEFAULT_CAMPAIGN):
+    csv_path = get_campaign(campaign)["csv_path"]
+    if not csv_path.exists():
         return []
 
-    with open(CSV_PATH, newline="", encoding="utf-8") as f:
+    with open(csv_path, newline="", encoding="utf-8") as f:
         raw_rows = list(csv.reader(f))
 
     if not raw_rows:
@@ -86,8 +170,9 @@ def read_rows():
     return rows
 
 
-def write_rows(rows):
-    with open(CSV_PATH, "w", newline="", encoding="utf-8") as f:
+def write_rows(rows, campaign=DEFAULT_CAMPAIGN):
+    csv_path = get_campaign(campaign)["csv_path"]
+    with open(csv_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=COLUMNS)
         writer.writeheader()
         for row in rows:
@@ -141,30 +226,31 @@ def parse_upload(file_text):
     return leads, skipped
 
 
-def build_summary(results):
+def build_summary(results, campaign=DEFAULT_CAMPAIGN):
+    label = get_campaign(campaign)["label"]
     sent = sum(1 for r in results if r["outcome"] == "sent")
 
-    lines = [f"Sent: {sent}", ""]
+    lines = [f"Campaign: {label}", f"Sent: {sent}", ""]
     lines.append("Recipients (this run):")
     for r in results:
         if r["outcome"] != "sent":
             continue
         lines.append(f"- {r['Org Name']} <{r['Email Address']}>")
 
-    subject = f"Email Sender summary — {datetime.now().strftime('%Y-%m-%d %H:%M')}"
+    subject = f"Email Sender summary [{label}] — {datetime.now().strftime('%Y-%m-%d %H:%M')}"
     return subject, "\n".join(lines)
 
 
-def send_summary(env, results):
+def send_summary(env, results, campaign=DEFAULT_CAMPAIGN):
     """Email the full run breakdown to every address in SUMMARY_RECIPIENTS."""
-    subject, body = build_summary(results)
+    subject, body = build_summary(results, campaign=campaign)
     recipients_raw = env.get("SUMMARY_RECIPIENTS", "")
     recipients = [r.strip() for r in recipients_raw.split(",") if r.strip()]
     for to_addr in recipients:
         send_email(env, to_addr, subject, body, dry_run=False)
 
 
-def process_pending(dry_run):
+def process_pending(dry_run, campaign=DEFAULT_CAMPAIGN):
     """Send (or preview) every row that isn't already marked sent. Returns a results list.
 
     Writes the CSV after each send (not just at the end), so a crash or interruption
@@ -173,10 +259,16 @@ def process_pending(dry_run):
     Throttled by one optional .env setting:
       SEND_DELAY_SECONDS - pause this long between real sends (default 1 second)
     """
-    env = load_env()
+    cfg = get_campaign(campaign)
+    status = get_campaign_status(campaign)
+    env = status["env"]
+
+    if not dry_run and not status["configured"]:
+        raise ValueError(f"{cfg['label']} email is not configured. Add {', '.join(status['missing'])} to .env.")
+
     delay = float(env.get("SEND_DELAY_SECONDS") or 1)
 
-    rows = read_rows()
+    rows = read_rows(campaign=campaign)
     results = []
 
     for row in rows:
@@ -187,7 +279,7 @@ def process_pending(dry_run):
             results.append({**row, "outcome": "skipped", "error": None})
             continue
 
-        subject, body = parse_message(row["Draft First Message"])
+        subject, body = parse_message(row["Draft First Message"], campaign=campaign)
         ok, error = send_email(env, email_addr, subject, body, dry_run)
 
         if ok:
@@ -200,11 +292,11 @@ def process_pending(dry_run):
             results.append({**row, "outcome": "failed", "error": error})
 
         if not dry_run:
-            write_rows(rows)
+            write_rows(rows, campaign=campaign)
             if delay > 0:
                 time.sleep(delay)
 
     if not dry_run and any(r["outcome"] in ("sent", "failed") for r in results):
-        send_summary(env, results)
+        send_summary(env, results, campaign=campaign)
 
     return results
